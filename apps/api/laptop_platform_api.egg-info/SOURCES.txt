@@ -1,0 +1,8 @@
+pyproject.toml
+app/__init__.py
+laptop_platform_api.egg-info/PKG-INFO
+laptop_platform_api.egg-info/SOURCES.txt
+laptop_platform_api.egg-info/dependency_links.txt
+laptop_platform_api.egg-info/requires.txt
+laptop_platform_api.egg-info/top_level.txt
+tests/test_import.py
