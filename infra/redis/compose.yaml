@@ -1,0 +1,34 @@
+services:
+  redis-core:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_CORE_PASSWORD: ${REDIS_CORE_PASSWORD:-dev-only-change-me}
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_CORE_PASSWORD:-dev-only-change-me}"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-core-data:/data
+      - ./redis-core.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_CORE_PASSWORD:-dev-only-change-me}\" ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-cache:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_CACHE_PASSWORD: ${REDIS_CACHE_PASSWORD:-dev-only-change-me}
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_CACHE_PASSWORD:-dev-only-change-me}"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - ./redis-cache.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_CACHE_PASSWORD:-dev-only-change-me}\" ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-core-data:

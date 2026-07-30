@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     )
 
     redis_url: str
+    redis_coordination_url: str | None = None
+    redis_cache_url: str | None = None
     api_base_url: AnyHttpUrl
     api_token: SecretStr
     artifact_root: Path = Path("/data/artifacts")
