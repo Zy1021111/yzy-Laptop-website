@@ -9,5 +9,6 @@ __pycache__/
 .env.*
 !.env.example
 *.pyc
+*.egg-info/
 coverage/
 
