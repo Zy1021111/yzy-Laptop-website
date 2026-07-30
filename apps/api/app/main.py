@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import router as root_router
 from app.api.v1.router import router as v1_router
@@ -22,6 +23,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=docs_url,
         redoc_url=redoc_url,
         openapi_url=openapi_url,
+    )
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.web_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
     application.middleware("http")(request_id_middleware)
     register_error_handlers(application)

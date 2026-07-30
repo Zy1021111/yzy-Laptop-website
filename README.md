@@ -1,6 +1,37 @@
 # Laptop Platform
 
-Architecture-first workspace for a China mainland consumer laptop catalog.
+可运行的笔记本目录整合预览：PostgreSQL、Redis、FastAPI、Crawler Worker 和 Next.js Web。
+
+## 一键启动整合预览
+
+```powershell
+Copy-Item .env.example .env
+docker compose --env-file .env up -d --build
+```
+
+访问：
+
+- Web：http://localhost:3000
+- API：http://localhost:8000
+- API 文档：http://localhost:8000/docs
+- PostgreSQL：localhost:15432
+- Redis Broker：localhost:16379
+- Redis Cache：localhost:16380
+
+默认端口使用 15xxx/16xxx，避免与本机已有数据库和 Redis 冲突；可在 `.env` 中覆盖。
+
+## 当前整合边界
+
+- API 和 Web 已接入统一 Compose，API 目前默认使用 Mock Catalog Repository。
+- PostgreSQL 迁移位于 `infra/postgres/migrations`，尚未自动注入 API Repository。
+- Crawler Worker 已连接 Redis 并能消费 Celery 队列；真实采集和 API 数据写入仍需通过内部提交接口接通。
+- 首次整合禁止访问真实品牌网站，使用固定样本完成端到端测试。
+
+停止预览：
+
+```powershell
+docker compose --env-file .env down
+```
 
 ## Redis / Celery 本地启动
 
