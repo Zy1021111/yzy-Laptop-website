@@ -41,12 +41,14 @@ services:
 
   api:
     build:
-      context: ./apps/api
+      context: .
+      dockerfile: apps/api/Dockerfile
     environment:
       APP_ENV: ${APP_ENV:-development}
       APP_HOST: 0.0.0.0
       APP_PORT: 8000
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://laptop_owner:change-me@postgres:5432/laptop}
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:-postgresql+psycopg://laptop_owner:change-me@postgres:5432/laptop}
       REDIS_URL: ${REDIS_URL:-redis://:dev-only-change-me@redis-core:6379/0}
       WEB_ORIGINS: ${WEB_ORIGINS:-["http://localhost:3000"]}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-replace-me}
@@ -57,7 +59,7 @@ services:
         condition: service_healthy
       redis-core:
         condition: service_healthy
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    command: ["sh", "-c", "alembic -c /app/infra/postgres/alembic.ini upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s

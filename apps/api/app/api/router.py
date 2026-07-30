@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from app.api.v1.dependencies import get_settings
+from app.core.config import Settings
 
 router = APIRouter()
 
@@ -9,5 +11,9 @@ async def health() -> dict[str, str]:
 
 
 @router.get("/ready", tags=["health"])
-async def ready() -> dict[str, str]:
+async def ready(settings: Settings = Depends(get_settings)) -> dict[str, str]:
+    if settings.database_url:
+        import asyncpg
+        conn = await asyncpg.connect(settings.database_url.replace("postgresql+asyncpg://", "postgresql://", 1))
+        await conn.close()
     return {"status": "ready"}

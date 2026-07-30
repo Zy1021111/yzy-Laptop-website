@@ -8,6 +8,7 @@ depends_on = None
 
 
 UP = r'''
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TYPE product_category AS ENUM ('thin_light','gaming','business','creator','2_in_1','mainstream');
 CREATE TYPE product_status AS ENUM ('draft','published','hidden','archived');
 CREATE TYPE offer_availability AS ENUM ('in_stock','out_of_stock','preorder','discontinued','unknown');

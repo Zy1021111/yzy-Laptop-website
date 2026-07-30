@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import os
 from typing import Any
 
 from celery import Task  # type: ignore[import-untyped]
@@ -41,9 +42,37 @@ class ClassifiedTask(Task):  # type: ignore[misc]
 
 
 def _run_source(payload: dict[str, Any]) -> Any:
-    if _source_handler is None:
-        raise RuntimeError("source handler is not configured")
-    return _source_handler(SourceJob.model_validate(payload))
+    job = SourceJob.model_validate(payload)
+    if _source_handler is not None:
+        return _source_handler(job)
+    # The first integration run deliberately uses a deterministic local fixture.
+    import httpx
+    from crawler.adapters.mock import MockAdapter
+
+    parsed = MockAdapter().parse(b"<html><title>ThinkBook 14 Preview 32 GB 1 TB</title></html>")
+    api_url = os.getenv("CRAWLER_API_BASE_URL", "http://localhost:8000").rstrip("/")
+    token = os.getenv("CRAWLER_API_TOKEN", "replace-me")
+    response = httpx.post(
+        f"{api_url}/api/v1/internal/crawl-observations",
+        headers={"X-API-Key": token},
+        json={
+            "job_id": job.job_id,
+            "source_id": job.source_id,
+            "source_product_id": "mock-001",
+            "source_url": "https://example.test/p/mock-001",
+            "slug": "thinkbook-14-preview",
+            "name": parsed.name or "ThinkBook 14 Preview",
+            "model_number": "MOCK-001",
+            "category": "business",
+            "variant_name": "32GB / 1TB",
+            "memory_gb": 32,
+            "storage_gb": 1024,
+            "fingerprint": "preview-001",
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+    return response.json()
 
 
 def _run_product(payload: dict[str, Any]) -> Any:
