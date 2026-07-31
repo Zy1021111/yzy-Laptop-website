@@ -5,9 +5,16 @@ dist/
 __pycache__/
 .pytest_cache/
 .venv/
+.venv-crawler/
+.venv-api/
+.mypy_cache/
+.ruff_cache/
 .env
 .env.*
 !.env.example
 *.pyc
+*.egg-info/
 coverage/
+.docker-config/
+.pytest-tmp/
 

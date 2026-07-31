@@ -1,0 +1,13 @@
+.git
+.worktrees
+.venv
+.pytest-tmp
+.pytest_cache
+**/.pytest_cache
+**/__pycache__
+node_modules
+.next
+.docker-config
+*.pyc
+*.egg-info
+.env

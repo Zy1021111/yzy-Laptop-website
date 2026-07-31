@@ -1,0 +1,15 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Item = { variant_id: string; product: { name: string; brand: string }; variant_name: string; specs: Record<string, unknown>; price_summary: { current_lowest_price: string | null; lowest_price_30d: string | null }; offers: { source_name: string; price: string | null; availability: string; is_stale: boolean }[] };
+type CompareRow = [string, (item: Item) => unknown];
+type CompareSection = { title: string; rows: CompareRow[] };
+const sections: CompareSection[] = [{ title: "基本信息", rows: [["品牌", (i) => i.product.brand], ["产品系列", (i) => i.product.name], ["配置名称", (i) => i.variant_name]] }, { title: "性能", rows: [["CPU", (i) => i.specs.cpu], ["GPU", (i) => i.specs.gpu], ["内存", (i) => i.specs.memory_gb && `${i.specs.memory_gb} GB`], ["硬盘", (i) => i.specs.storage_gb && `${i.specs.storage_gb} GB`]] }, { title: "屏幕", rows: [["尺寸", (i) => i.specs.screen_size_inch && `${i.specs.screen_size_inch} 英寸`], ["分辨率", (i) => i.specs.screen_resolution], ["刷新率", (i) => i.specs.refresh_rate_hz && `${i.specs.refresh_rate_hz} Hz`], ["面板类型", (i) => i.specs.panel_type]] }, { title: "便携与续航", rows: [["重量", (i) => i.specs.weight_kg && `${i.specs.weight_kg} kg`], ["电池容量", (i) => i.specs.battery_wh && `${i.specs.battery_wh} Wh`], ["操作系统", (i) => i.specs.operating_system]] }];
+const display = (value: unknown) => value === null || value === undefined || value === "" ? "未收录" : String(value);
+
+export default function CompareTable({ items }: { items: Item[] }) {
+  const [onlyDifferences, setOnlyDifferences] = useState(false);
+  const rows = useMemo(() => sections.map((section) => ({ ...section, rows: section.rows.filter(([, getter]) => !onlyDifferences || new Set(items.map(getter)).size > 1) })), [items, onlyDifferences]);
+  return <><label className="difference-toggle"><input type="checkbox" checked={onlyDifferences} onChange={(event) => setOnlyDifferences(event.target.checked)} /> 仅看差异</label><div className="compare-scroll"><table className="compare-table"><thead><tr><th>参数</th>{items.map((item) => <th key={item.variant_id}>{item.product.name}<small>{item.variant_name}</small></th>)}</tr></thead><tbody>{rows.map((section) => <tbody key={section.title}><tr className="compare-section"><th colSpan={items.length + 1}>{section.title}</th></tr>{section.rows.map(([label, getter]) => { const values = items.map(getter); return <tr key={label}><th>{label}</th>{values.map((value, index) => <td className={onlyDifferences && values.some((other) => other !== value) ? "different" : ""} key={`${items[index].variant_id}-${label}`}>{display(value)}</td>)}</tr>; })}</tbody>)}<tr className="compare-section"><th colSpan={items.length + 1}>价格与来源</th></tr><tr><th>当前最低官方价</th>{items.map((item) => <td key={item.variant_id} className="objective-best">{display(item.price_summary.current_lowest_price ? `¥${item.price_summary.current_lowest_price}` : null)}</td>)}</tr><tr><th>30 天最低价</th>{items.map((item) => <td key={item.variant_id}>{display(item.price_summary.lowest_price_30d ? `¥${item.price_summary.lowest_price_30d}` : null)}</td>)}</tr></tbody></table></div></>;
+}
