@@ -1,0 +1,115 @@
+<style>
+  #task-lifecycle {
+    color: var(--foreground);
+  }
+  #task-lifecycle .track {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
+    margin: 18px 0;
+  }
+  #task-lifecycle .state {
+    position: relative;
+    padding: 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--viz-series-1) 11%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--viz-series-1) 55%, var(--border));
+  }
+  #task-lifecycle .state:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translate(50%, -50%);
+    color: var(--muted-foreground);
+    z-index: 2;
+  }
+  #task-lifecycle .state h3,
+  #task-lifecycle .branch h3 {
+    margin: 0 0 5px;
+  }
+  #task-lifecycle .state p,
+  #task-lifecycle .branch p {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+  #task-lifecycle .branches {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+  }
+  #task-lifecycle .branch {
+    padding: 14px;
+    border-left: 4px solid var(--border);
+    background: var(--muted);
+  }
+  #task-lifecycle .branch.retry {
+    border-left-color: var(--viz-series-2);
+  }
+  #task-lifecycle .branch.review {
+    border-left-color: var(--viz-series-3);
+  }
+  #task-lifecycle .branch.stop {
+    border-left-color: var(--destructive);
+  }
+  #task-lifecycle .rules {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  @media (max-width: 720px) {
+    #task-lifecycle .track {
+      grid-template-columns: 1fr;
+    }
+    #task-lifecycle .state:not(:last-child)::after {
+      content: "↓";
+      right: 50%;
+      top: auto;
+      bottom: -10px;
+      transform: translate(50%, 50%);
+    }
+    #task-lifecycle .branches {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div id="task-lifecycle">
+  <h2>产品任务生命周期与故障恢复</h2>
+  <p class="subtitle">可恢复错误才重试；内容错误保留证据并进入复核，不对同一页面做无意义重复抓取。</p>
+
+  <div class="track" aria-label="正常任务流程">
+    <section class="state"><h3>1. Queued</h3><p>只携带 URL、来源、模式和契约版本。</p></section>
+    <section class="state"><h3>2. Preflight</h3><p>查询 ETag、哈希、解析器版本和历史状态。</p></section>
+    <section class="state"><h3>3. Fetch</h3><p>按域名限流；HTTP 与 Browser 分离。</p></section>
+    <section class="state"><h3>4. Process</h3><p>保存证据、解析、标准化和质量判定。</p></section>
+    <section class="state"><h3>5. Submit</h3><p>使用幂等键提交结果与运行报告。</p></section>
+  </div>
+
+  <div class="branches" aria-label="错误分类">
+    <section class="branch retry">
+      <h3>可恢复 → 延迟重试</h3>
+      <p>网络超时、连接中断、429、5xx、浏览器崩溃、API 暂时不可用。遵守 Retry-After，并使用指数退避和随机抖动。</p>
+    </section>
+    <section class="branch review">
+      <h3>内容异常 → 保存并复核</h3>
+      <p>解析器失效、字段漂移、质量不合格。保留 Artifact，不重新下载相同内容；修复解析器后离线重放。</p>
+    </section>
+    <section class="branch stop">
+      <h3>合规阻断 → 立即停止</h3>
+      <p>robots 禁止、登录/验证码、明确拒绝访问。记录 blocked_reason，不尝试绕过，不自动重试。</p>
+    </section>
+  </div>
+
+  <section class="rules">
+    <h3>可靠性规则</h3>
+    <ul>
+      <li>Worker 使用 late acknowledgement；崩溃后任务重新入队，幂等提交抵消重复执行。</li>
+      <li>Redis 分布式令牌桶按域名全局限速，避免 Celery 的“每 Worker 限速”失真。</li>
+      <li>抓取失败默认每轮最多 3 次；终态失败上报 API，不把 Redis 当永久死信库。</li>
+      <li>404/410 连续两轮确认后才标记 unavailable，单次失败不下架产品。</li>
+    </ul>
+  </section>
+</div>

@@ -13,6 +13,7 @@ class LaptopSummary(BaseModel):
     category: str
     status: str
     updated_at: datetime
+    variant_ids: list[str] = []
 
 
 class LaptopDetail(LaptopSummary):

@@ -1,0 +1,136 @@
+<style>
+  #crawler-architecture {
+    color: var(--foreground);
+  }
+  #crawler-architecture .lane {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+    margin: 14px 0;
+  }
+  #crawler-architecture .node {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    min-height: 92px;
+  }
+  #crawler-architecture .node.primary {
+    border-color: var(--viz-series-1);
+    background: color-mix(in srgb, var(--viz-series-1) 12%, var(--card));
+  }
+  #crawler-architecture .node.persist {
+    border-color: var(--viz-series-2);
+    background: color-mix(in srgb, var(--viz-series-2) 11%, var(--card));
+  }
+  #crawler-architecture .node h3 {
+    margin: 0 0 6px;
+  }
+  #crawler-architecture .node p {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+  #crawler-architecture .flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 0;
+  }
+  #crawler-architecture .step {
+    padding: 9px 12px;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+  #crawler-architecture .arrow {
+    color: var(--muted-foreground);
+  }
+  #crawler-architecture .boundary {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  #crawler-architecture .boundary ul {
+    margin-bottom: 0;
+  }
+  @media (max-width: 720px) {
+    #crawler-architecture .lane {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 440px) {
+    #crawler-architecture .lane {
+      grid-template-columns: 1fr;
+    }
+    #crawler-architecture .arrow {
+      display: none;
+    }
+  }
+</style>
+
+<div id="crawler-architecture">
+  <h2>长期 Crawler：模块化任务流水线</h2>
+  <p class="subtitle">Redis 只传递任务；业务状态、原始证据与规范化结果分别拥有清晰的持久化边界。</p>
+
+  <div class="lane" aria-label="系统组件">
+    <section class="node primary">
+      <h3>Celery Beat</h3>
+      <p>每天生成来源级任务；不包含业务判断。</p>
+    </section>
+    <section class="node primary">
+      <h3>Redis Broker</h3>
+      <p>官网 HTTP、浏览器、京东任务分队列与限流。</p>
+    </section>
+    <section class="node primary">
+      <h3>Celery Workers</h3>
+      <p>来源发现任务拆成产品任务；Playwright Worker 单独控制并发。</p>
+    </section>
+    <section class="node">
+      <h3>Source Adapters</h3>
+      <p>每个来源只负责发现、提取与来源规则，不重复公共标准化。</p>
+    </section>
+  </div>
+
+  <div class="flow" aria-label="单个产品的处理流程">
+    <span class="step">查询页面状态</span><span class="arrow">→</span>
+    <span class="step">条件请求 / Playwright</span><span class="arrow">→</span>
+    <span class="step">保存原始证据</span><span class="arrow">→</span>
+    <span class="step">解析</span><span class="arrow">→</span>
+    <span class="step">公共标准化</span><span class="arrow">→</span>
+    <span class="step">质量判定</span><span class="arrow">→</span>
+    <span class="step">幂等提交 API</span>
+  </div>
+
+  <div class="lane" aria-label="持久化边界">
+    <section class="node persist">
+      <h3>FastAPI / PostgreSQL</h3>
+      <p>任务、来源、页面指纹、产品与报价状态；API 是唯一业务数据入口。</p>
+    </section>
+    <section class="node persist">
+      <h3>Local Artifact Volume</h3>
+      <p>压缩 HTML/JSON、截图与解析证据；API 只保存 URI、哈希和元数据。</p>
+    </section>
+    <section class="node">
+      <h3>Structured Logs</h3>
+      <p>统一携带 job_id、source_id、URL 指纹与错误分类。</p>
+    </section>
+    <section class="node">
+      <h3>Metrics / Crawl Report</h3>
+      <p>成功率、304 命中率、解析完整度、页面结构漂移与队列积压。</p>
+    </section>
+  </div>
+
+  <section class="boundary">
+    <h3>关键边界</h3>
+    <ul>
+      <li>一个产品任务内部完成抓取到提交，避免把大 HTML 放进 Redis。</li>
+      <li>HTTP 与 Playwright 分队列，浏览器故障不会阻塞静态官网任务。</li>
+      <li>来源适配器不负责通用标准化、去重合并或发布决策。</li>
+      <li>所有重试通过确定的幂等键提交，重复执行不会产生重复记录。</li>
+    </ul>
+  </section>
+</div>

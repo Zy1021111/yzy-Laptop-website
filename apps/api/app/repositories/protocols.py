@@ -1,11 +1,12 @@
 from collections.abc import Sequence
 from typing import Protocol
 
+from app.repositories.compare import CompareRepository
 from app.schemas.brand import BrandSummary
 from app.schemas.laptop import LaptopDetail, LaptopSummary
 
 
-class CatalogRepository(Protocol):
+class CatalogRepository(CompareRepository, Protocol):
     async def list_laptops(
         self, *, page: int, page_size: int, q: str | None, sort: str
     ) -> tuple[Sequence[LaptopSummary], int]: ...

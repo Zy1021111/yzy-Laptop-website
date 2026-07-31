@@ -1,0 +1,20 @@
+PRODUCT_FIELDS = {
+    "store_id": "store-id",
+    "product_id": "product-id",
+    "sku_id": "sku-id",
+    "title": "title",
+    "store_name": "store-name",
+    "display_price": "display-price",
+    "list_price": "list-price",
+    "coupon_price": "coupon-price",
+    "installment_price": "installment-price",
+    "availability": "availability",
+    "model_number": "spec-model-number",
+    "source_sku": "spec-source-sku",
+    "cpu": "spec-cpu",
+    "memory": "spec-memory",
+    "storage": "spec-storage",
+    "screen": "spec-screen",
+    "images": "images",
+}
+

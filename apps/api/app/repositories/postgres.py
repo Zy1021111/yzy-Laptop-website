@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from app.schemas.brand import BrandSummary
+from app.schemas.compare import CompareItem, CompareOffer, ComparePriceSummary, CompareProduct
 from app.schemas.crawl import CrawlObservation, CrawlSubmitResponse
 from app.schemas.laptop import LaptopDetail, LaptopSummary
 
@@ -50,7 +53,7 @@ class PostgresCatalogRepository:
             offset = (page - 1) * page_size
             args.extend([page_size, offset])
             rows = await conn.fetch(
-                f"SELECT p.id, p.slug, p.name, p.category::text, p.status::text, p.updated_at, b.id AS brand_id, b.name AS brand_name, b.slug AS brand_slug FROM products p JOIN brands b ON b.id=p.brand_id {where} ORDER BY {order} LIMIT ${len(args) - 1} OFFSET ${len(args)}",
+                f"SELECT p.id, p.slug, p.name, p.category::text, p.status::text, p.updated_at, b.id AS brand_id, b.name AS brand_name, b.slug AS brand_slug, COALESCE(array_agg(v.id) FILTER (WHERE v.id IS NOT NULL), '{{}}') AS variant_ids FROM products p JOIN brands b ON b.id=p.brand_id LEFT JOIN product_variants v ON v.product_id=p.id AND v.status='published' {where} GROUP BY p.id, b.id ORDER BY {order} LIMIT ${len(args) - 1} OFFSET ${len(args)}",
                 *args,
             )
             return [
@@ -62,6 +65,7 @@ class PostgresCatalogRepository:
                     category=row["category"],
                     status=row["status"],
                     updated_at=row["updated_at"],
+                    variant_ids=[str(value) for value in row["variant_ids"]],
                 )
                 for row in rows
             ], int(total or 0)
@@ -104,6 +108,49 @@ class PostgresCatalogRepository:
             return [
                 BrandSummary(id=str(row["id"]), name=row["name"], slug=row["slug"]) for row in rows
             ]
+        finally:
+            await conn.close()
+
+    async def compare_variants(self, variant_ids: list[UUID]) -> tuple[list[CompareItem], list[UUID]]:
+        conn = await self._connect()
+        try:
+            rows = await conn.fetch(
+                """SELECT v.id AS variant_id, v.variant_name, v.updated_at AS variant_updated_at,
+                    v.cpu_brand, v.cpu_series, v.cpu_model, v.gpu_brand, v.gpu_model, v.memory_gb, v.storage_gb,
+                    v.screen_size_inch, v.screen_resolution, v.refresh_rate_hz, v.panel_type,
+                    v.weight_kg, v.battery_wh, v.operating_system, p.slug, p.name,
+                    p.primary_image_url, b.name AS brand_name, p.updated_at,
+                    o.source_id, s.name AS source_name, s.source_type::text, o.sale_price,
+                    o.availability::text, o.source_url, o.updated_at AS offer_updated_at,
+                    ph.lowest_price_30d
+                FROM product_variants v JOIN products p ON p.id=v.product_id
+                JOIN brands b ON b.id=p.brand_id
+                LEFT JOIN offers o ON o.variant_id=v.id AND o.is_active
+                LEFT JOIN sources s ON s.id=o.source_id
+                LEFT JOIN LATERAL (SELECT MIN(price) AS lowest_price_30d FROM price_snapshots
+                    WHERE variant_id=v.id AND availability='in_stock' AND price IS NOT NULL
+                    AND captured_at >= now() - interval '30 days') ph ON true
+                WHERE v.id = ANY($1::uuid[]) AND v.status='published' AND p.status='published'
+                ORDER BY v.created_at, o.updated_at DESC""",
+                variant_ids,
+            )
+            grouped: dict[UUID, list[Any]] = {}
+            for row in rows:
+                grouped.setdefault(row["variant_id"], []).append(row)
+            invalid = [variant_id for variant_id in variant_ids if variant_id not in grouped]
+            items: list[CompareItem] = []
+            now = datetime.now(UTC)
+            for variant_id, variant_rows in grouped.items():
+                first = variant_rows[0]
+                offers = []
+                for row in variant_rows:
+                    if row["source_name"] is None:
+                        continue
+                    captured_at = row["offer_updated_at"]
+                    offers.append(CompareOffer(source_name=row["source_name"], source_type=row["source_type"], price=row["sale_price"], availability=row["availability"], url=row["source_url"], captured_at=captured_at, is_stale=not captured_at or now - captured_at > timedelta(hours=24)))
+                valid_prices = [offer.price for offer in offers if offer.price is not None and offer.availability == "in_stock"]
+                items.append(CompareItem(variant_id=variant_id, product=CompareProduct(slug=first["slug"], name=first["name"], brand=first["brand_name"], primary_image_url=first["primary_image_url"]), variant_name=first["variant_name"], updated_at=first["variant_updated_at"], specs={"cpu": " ".join(filter(None, [first["cpu_brand"], first["cpu_series"], first["cpu_model"]])) or None, "gpu": " ".join(filter(None, [first["gpu_brand"], first["gpu_model"]])) or None, "memory_gb": first["memory_gb"], "storage_gb": first["storage_gb"], "screen_size_inch": first["screen_size_inch"], "screen_resolution": first["screen_resolution"], "refresh_rate_hz": first["refresh_rate_hz"], "panel_type": first["panel_type"], "weight_kg": first["weight_kg"], "battery_wh": first["battery_wh"], "operating_system": first["operating_system"]}, offers=offers, price_summary=ComparePriceSummary(current_lowest_price=min(valid_prices) if valid_prices else None, lowest_price_30d=first["lowest_price_30d"]),))
+            return items, invalid
         finally:
             await conn.close()
 
