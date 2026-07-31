@@ -35,6 +35,29 @@ docker compose --env-file .env up -d --build
 docker compose --env-file .env down
 ```
 
+## 验证命令
+
+首次准备 Python 3.14 环境：
+
+```powershell
+.\scripts\setup-python.ps1
+```
+
+运行本阶段全部无需服务的验证：
+
+```powershell
+.\scripts\test-all.ps1
+```
+
+也可以分开运行：
+
+```powershell
+.\scripts\test-web.ps1
+.\scripts\test-python.ps1
+```
+
+Python 验证使用工作区 `.venv`，包含 Crawler 和 API 的开发依赖；单元/适配器契约测试不启动 Docker，也不访问外部网络。
+
 ## Redis / Celery 本地启动
 
 ```powershell

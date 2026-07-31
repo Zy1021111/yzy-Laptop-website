@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint app components lib features --no-error-on-unmatched-pattern"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.66.8",

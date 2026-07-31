@@ -32,6 +32,7 @@ include = ["crawler*"]
 
 [tool.pytest.ini_options]
 addopts = "-ra"
+testpaths = ["tests"]
 asyncio_mode = "auto"
 markers = [
   "integration: requires Docker or an explicitly configured test service",

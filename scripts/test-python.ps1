@@ -1,9 +1,21 @@
 $ErrorActionPreference = "Stop"
-$root = Resolve-Path (Join-Path $PSScriptRoot "..")
+$root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $python = Join-Path $root ".venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $python)) {
-    python -m venv (Join-Path $root ".venv")
-    & $python -m pip install -e "${root}[dev]"
-    & $python -m pip install -e "${root}\apps\api[dev]"
+    & (Join-Path $PSScriptRoot "setup-python.ps1")
 }
-& $python -m pytest -q --basetemp (Join-Path $root ".pytest-tmp") -p no:cacheprovider
+
+Push-Location $root
+try {
+    & $python -m ruff check crawler tests
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & $python -m mypy crawler
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & $python -m pytest tests/unit tests/adapter_contract -q --basetemp (Join-Path $root ".pytest-tmp") -p no:cacheprovider
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    & $python -m pytest apps/api/tests -q --basetemp (Join-Path $root ".pytest-tmp-api") -p no:cacheprovider
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+finally {
+    Pop-Location
+}
