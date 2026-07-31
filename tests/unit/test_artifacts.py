@@ -16,11 +16,15 @@ def test_response_is_compressed_and_round_trips(tmp_path) -> None:
 
 def test_checkpoint_is_atomic_and_persists_pending_uri(tmp_path) -> None:
     store = ArtifactStore(tmp_path)
-    checkpoint = store.new_checkpoint("job-1", "task-1", "mock-official", "https://example.test/p/1")
-    checkpoint = checkpoint.model_copy(update={
-        "stage": ProcessingStage.SUBMISSION_READY,
-        "pending_observation_uri": "artifact://pending/job-1/task-1.json.gz",
-    })
+    checkpoint = store.new_checkpoint(
+        "job-1", "task-1", "mock-official", "https://example.test/p/1"
+    )
+    checkpoint = checkpoint.model_copy(
+        update={
+            "stage": ProcessingStage.SUBMISSION_READY,
+            "pending_observation_uri": "artifact://pending/job-1/task-1.json.gz",
+        }
+    )
     store.save_checkpoint(checkpoint)
     assert store.load_checkpoint("job-1", "task-1") == checkpoint
 

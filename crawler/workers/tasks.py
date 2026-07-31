@@ -1,7 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+import hashlib
+import json
 import os
+from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from celery import Task  # type: ignore[import-untyped]
@@ -47,27 +50,41 @@ def _run_source(payload: dict[str, Any]) -> Any:
         return _source_handler(job)
     # The first integration run deliberately uses a deterministic local fixture.
     import httpx
+
     from crawler.adapters.mock import MockAdapter
 
-    parsed = MockAdapter().parse(b"<html><title>ThinkBook 14 Preview 32 GB 1 TB</title></html>")
+    fixture_path = (
+        Path(__file__).parents[1] / "tests" / "fixtures" / "mock_lenovo" / "xiaoxin-pro-16.html"
+    )
+    content = fixture_path.read_bytes()
+    parsed = MockAdapter().parse(content)
+    document = __import__("selectolax.parser", fromlist=["HTMLParser"]).HTMLParser(content)
+    fixture_data = json.loads(document.css_first("script#product-data").text())
     api_url = os.getenv("CRAWLER_API_BASE_URL", "http://localhost:8000").rstrip("/")
     token = os.getenv("CRAWLER_API_TOKEN", "replace-me")
+    headers = {"X-Crawler-Token": token}
+    httpx.post(
+        f"{api_url}/api/v1/internal/crawler/jobs/{job.job_id}/status",
+        headers=headers,
+        json={"status": "running"},
+        timeout=30,
+    ).raise_for_status()
+    variant = fixture_data["variant"]
+    variant["source_sku"] = parsed.variants[0].source_sku
     response = httpx.post(
-        f"{api_url}/api/v1/internal/crawl-observations",
-        headers={"X-API-Key": token},
+        f"{api_url}/api/v1/internal/crawler/products",
+        headers=headers,
         json={
             "job_id": job.job_id,
-            "source_id": job.source_id,
-            "source_product_id": "mock-001",
-            "source_url": "https://example.test/p/mock-001",
-            "slug": "thinkbook-14-preview",
-            "name": parsed.name or "ThinkBook 14 Preview",
-            "model_number": "MOCK-001",
-            "category": "business",
-            "variant_name": "32GB / 1TB",
-            "memory_gb": 32,
-            "storage_gb": 1024,
-            "fingerprint": "preview-001",
+            "source": fixture_data["source"],
+            "product": fixture_data["product"]
+            | {"name": parsed.name, "model_number": parsed.model_number},
+            "variant": variant,
+            "offer": fixture_data["offer"],
+            "raw_record": {
+                "page_hash": hashlib.sha256(content).hexdigest(),
+                "raw_payload": fixture_data,
+            },
         },
         timeout=30,
     )
@@ -87,6 +104,20 @@ def run_source(self: ClassifiedTask, payload: dict[str, Any]) -> Any:
         return _run_source(payload)
     except RetryableFetchError as error:
         return self.retry_classified(error)
+    except Exception as error:
+        try:
+            import httpx
+
+            api_url = os.getenv("CRAWLER_API_BASE_URL", "http://localhost:8000").rstrip("/")
+            token = os.getenv("CRAWLER_API_TOKEN", "replace-me")
+            httpx.post(
+                f"{api_url}/api/v1/internal/crawler/jobs/{payload['job_id']}/status",
+                headers={"X-Crawler-Token": token},
+                json={"status": "failed", "error_message": str(error)},
+                timeout=10,
+            )
+        finally:
+            raise
 
 
 @celery_app.task(bind=True, base=ClassifiedTask, name="crawler.v1.run_product_http")  # type: ignore[untyped-decorator]

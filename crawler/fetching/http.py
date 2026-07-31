@@ -107,5 +107,5 @@ class HttpFetcher:
                 if retry_at.tzinfo is None:
                     retry_at = retry_at.replace(tzinfo=UTC)
                 return max(0.0, (retry_at - datetime.now(UTC)).total_seconds())
-            except (KeyError, TypeError, ValueError, OverflowError):
+            except KeyError, TypeError, ValueError, OverflowError:
                 return None

@@ -29,10 +29,7 @@ class ArtifactStore:
         date_path = datetime.now(UTC).strftime("%Y/%m/%d")
         extension = "json" if "json" in media_type else "html"
         relative = (
-            PurePosixPath("artifacts")
-            / safe_source
-            / date_path
-            / f"{raw_hash}.{extension}.gz"
+            PurePosixPath("artifacts") / safe_source / date_path / f"{raw_hash}.{extension}.gz"
         )
         path = self.root / Path(*relative.parts)
         self._write_gzip(path, content)
@@ -108,7 +105,8 @@ class ArtifactStore:
     def prune_expired(self, now: datetime, retention_days: int, max_bytes: int) -> int:
         cutoff = now - timedelta(days=retention_days)
         candidates = [
-            path for path in (self.root / "artifacts").rglob("*")
+            path
+            for path in (self.root / "artifacts").rglob("*")
             if path.is_file() and path.stat().st_mtime < cutoff.timestamp()
         ]
         total = sum(path.stat().st_size for path in candidates)

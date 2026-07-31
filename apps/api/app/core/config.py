@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     redis_url: str | None = None
     web_origins: list[str] = ["http://localhost:3000"]
     admin_api_key: str | None = None
+    crawler_api_token: str | None = None
     openapi_enabled: bool = True
     log_level: str = "INFO"
     default_page_size: int = Field(default=24, ge=1, le=100)

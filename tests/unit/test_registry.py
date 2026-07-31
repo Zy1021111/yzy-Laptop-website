@@ -15,5 +15,5 @@ def test_registry_returns_only_enabled_adapters() -> None:
     registry = AdapterRegistry()
     adapter = MockAdapter()
     registry.register(adapter)
-    assert registry.get("mock-official") is adapter
-    assert [item.manifest.source_id for item in registry.enabled()] == ["mock-official"]
+    assert registry.get("mock-lenovo-official") is adapter
+    assert [item.manifest.source_id for item in registry.enabled()] == ["mock-lenovo-official"]

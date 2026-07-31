@@ -52,6 +52,7 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://:dev-only-change-me@redis-core:6379/0}
       WEB_ORIGINS: ${WEB_ORIGINS:-["http://localhost:3000"]}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-replace-me}
+      CRAWLER_API_TOKEN: ${CRAWLER_API_TOKEN:-replace-me}
     ports:
       - "8000:8000"
     depends_on:

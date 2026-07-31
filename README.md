@@ -20,11 +20,13 @@ docker compose --env-file .env up -d --build
 
 默认端口使用 15xxx/16xxx，避免与本机已有数据库和 Redis 冲突；可在 `.env` 中覆盖。
 
+模拟采集任务会调用 `POST /api/v1/internal/crawler/products`，使用 `X-Crawler-Token` 鉴权；固定来源为 `mock-lenovo-official`，不会访问外部品牌网站。
+
 ## 当前整合边界
 
-- API 和 Web 已接入统一 Compose，API 目前默认使用 Mock Catalog Repository。
-- PostgreSQL 迁移位于 `infra/postgres/migrations`，尚未自动注入 API Repository。
-- Crawler Worker 已连接 Redis 并能消费 Celery 队列；真实采集和 API 数据写入仍需通过内部提交接口接通。
+- API 和 Web 已接入统一 Compose，配置数据库后 API 使用 PostgreSQL Repository。
+- PostgreSQL 迁移位于 `infra/postgres/migrations`，API 启动时会自动执行迁移并使用真实 Repository。
+- Crawler Worker 已连接 Redis 并能消费 Celery 队列；首轮使用 `mock-lenovo-official` 固定样本写入 API。
 - 首次整合禁止访问真实品牌网站，使用固定样本完成端到端测试。
 
 停止预览：
