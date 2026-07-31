@@ -30,7 +30,7 @@ class PostgresCatalogRepository:
         return BrandSummary(id=str(row["brand_id"]), name=row["brand_name"], slug=row["brand_slug"])
 
     async def list_laptops(
-        self, *, page: int, page_size: int, q: str | None, sort: str
+        self, *, page: int, page_size: int, q: str | None, brand: str | None, category: str | None, sort: str
     ) -> tuple[list[LaptopSummary], int]:
         conn = await self._connect()
         try:
@@ -39,6 +39,12 @@ class PostgresCatalogRepository:
             if q:
                 args.append(f"%{q}%")
                 where += " AND (p.name ILIKE $1 OR p.model_number ILIKE $1 OR b.name ILIKE $1)"
+            if brand:
+                args.append(brand)
+                where += f" AND b.slug = ${len(args)}"
+            if category:
+                args.append(category)
+                where += f" AND p.category::text = ${len(args)}"
             order = {
                 "name_asc": "p.name ASC",
                 "name_desc": "p.name DESC",

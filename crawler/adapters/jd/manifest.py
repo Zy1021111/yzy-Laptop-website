@@ -1,7 +1,7 @@
 from ..base import SourceManifest
 
 JD_MANIFEST = SourceManifest(
-    source_id="jd-platform",
+    source_id="jd-public-catalog",
     brand="JD",
     source_type="official_store",
     allowed_domains=("jd.com",),

@@ -19,3 +19,19 @@ class AdapterRegistry:
 
     def enabled(self) -> tuple[SourceAdapter, ...]:
         return tuple(adapter for adapter in self._adapters.values() if adapter.manifest.enabled)
+
+    def source_ids(self) -> tuple[str, ...]:
+        return tuple(self._adapters)
+
+
+def build_default_registry() -> AdapterRegistry:
+    from crawler.adapters.acer_cn import AcerCnAdapter
+    from crawler.adapters.asus_cn import AsusCnAdapter
+    from crawler.adapters.dell_cn import DellCnAdapter
+    from crawler.adapters.hp_cn import HpCnAdapter
+    from crawler.adapters.lenovo_cn import LenovoCnAdapter
+
+    registry = AdapterRegistry()
+    for adapter in (LenovoCnAdapter(), AsusCnAdapter(), HpCnAdapter(), DellCnAdapter(), AcerCnAdapter()):
+        registry.register(adapter)  # type: ignore[arg-type]
+    return registry

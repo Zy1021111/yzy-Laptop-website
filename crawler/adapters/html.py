@@ -11,6 +11,7 @@ class _FieldParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.fields: dict[str, list[str]] = {}
         self.links: list[str] = []
+        self.marked_links: list[str] = []
         self._field_stack: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -19,10 +20,12 @@ class _FieldParser(HTMLParser):
         if field:
             self._field_stack.append(field)
             self.fields.setdefault(field, [])
-        if tag == "a" and attributes.get("data-product-url"):
+        if tag == "a":
             href = attributes.get("href")
             if href:
                 self.links.append(href)
+                if attributes.get("data-product-url"):
+                    self.marked_links.append(href)
 
     def handle_endtag(self, tag: str) -> None:
         if self._field_stack:
@@ -43,7 +46,8 @@ def extract_product_urls(html: str, base_url: str) -> list[str]:
     parser = _FieldParser()
     parser.feed(html)
     urls: list[str] = []
-    for href in parser.links:
+    candidates = parser.marked_links or parser.links
+    for href in candidates:
         canonical = urljoin(base_url, href).split("#", 1)[0]
         if canonical not in urls:
             urls.append(canonical)

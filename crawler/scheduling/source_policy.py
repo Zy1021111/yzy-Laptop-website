@@ -25,6 +25,7 @@ DEFAULT_POLICIES = {
         "hp-cn-official": 3,
         "dell-cn-official": 4,
         "acer-cn-official": 3,
+        "jd-public-catalog": 5,
     }.items()
 }
 

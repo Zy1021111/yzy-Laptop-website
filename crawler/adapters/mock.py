@@ -17,6 +17,7 @@ from crawler.contracts.jobs import FetchMode, SourceType
 class MockAdapter:
     manifest = SourceManifest(
         source_id="mock-lenovo-official",
+        brand="Lenovo",
         source_type=SourceType.OFFICIAL_WEBSITE,
         allowed_domains=("fixture.local",),
         parser_version="mock-1",

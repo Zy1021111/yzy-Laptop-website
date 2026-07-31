@@ -64,3 +64,22 @@ class LeaseLock:
 
     def __exit__(self, *_: object) -> None:
         self.release()
+
+
+class SourceLockStore:
+    """Small in-process lock store used by the scheduler and offline tests."""
+
+    def __init__(self) -> None:
+        self._held: set[str] = set()
+
+    def acquire(self, source_id: str) -> bool:
+        if source_id in self._held:
+            return False
+        self._held.add(source_id)
+        return True
+
+    def release(self, source_id: str) -> bool:
+        if source_id not in self._held:
+            return False
+        self._held.remove(source_id)
+        return True

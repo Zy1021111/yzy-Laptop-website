@@ -16,12 +16,14 @@ Sort = Literal["relevance", "latest", "price_asc", "price_desc", "name_asc", "na
 async def list_laptops(
     repository: Annotated[CatalogRepository, Depends(get_catalog_repository)],
     q: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    brand: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
+    category: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
     sort: Sort = "latest",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 24,
 ) -> ListResponse[LaptopSummary]:
     return await CatalogService(repository).list_laptops(
-        page=page, page_size=page_size, q=q, sort=sort
+        page=page, page_size=page_size, q=q, brand=brand, category=category, sort=sort
     )
 
 

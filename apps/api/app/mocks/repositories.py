@@ -27,9 +27,13 @@ DEMO_LAPTOP: Final = LaptopDetail(
 
 class MockCatalogRepository:
     async def list_laptops(
-        self, *, page: int, page_size: int, q: str | None, sort: str
+        self, *, page: int, page_size: int, q: str | None, brand: str | None, category: str | None, sort: str
     ) -> tuple[list[LaptopSummary], int]:
         if q and q.lower() not in DEMO_LAPTOP.name.lower():
+            return [], 0
+        if brand and brand != DEMO_BRAND.slug:
+            return [], 0
+        if category and category != DEMO_LAPTOP.category:
             return [], 0
         return [DEMO_LAPTOP], 1
 

@@ -8,7 +8,7 @@ from app.schemas.laptop import LaptopDetail, LaptopSummary
 
 class CatalogRepository(CompareRepository, Protocol):
     async def list_laptops(
-        self, *, page: int, page_size: int, q: str | None, sort: str
+        self, *, page: int, page_size: int, q: str | None, brand: str | None, category: str | None, sort: str
     ) -> tuple[Sequence[LaptopSummary], int]: ...
 
     async def get_laptop(self, slug: str) -> LaptopDetail | None: ...

@@ -1,35 +1,35 @@
-# Laptop Platform
+# 笔记本电脑目录平台
 
-可运行的笔记本目录整合预览：PostgreSQL、Redis、FastAPI、Crawler Worker 和 Next.js Web。
+这是一个可运行的笔记本电脑目录整合项目，包含 PostgreSQL、Redis、FastAPI、Crawler Worker 和 Next.js Web 应用。
 
-## 一键启动整合预览
+## 一键启动
 
 ```powershell
 Copy-Item .env.example .env
 docker compose --env-file .env up -d --build
 ```
 
-访问：
+启动后可访问：
 
-- Web：http://localhost:3000
-- API：http://localhost:8000
-- API 文档：http://localhost:8000/docs
-- PostgreSQL：localhost:15432
-- Redis Broker：localhost:16379
-- Redis Cache：localhost:16380
+- Web：<http://localhost:3000>
+- API：<http://localhost:8000>
+- API 文档：<http://localhost:8000/docs>
+- PostgreSQL：`localhost:15432`
+- Redis Broker：`localhost:16379`
+- Redis Cache：`localhost:16380`
 
-默认端口使用 15xxx/16xxx，避免与本机已有数据库和 Redis 冲突；可在 `.env` 中覆盖。
+默认端口使用 `15xxx` 和 `16xxx`，用于避免与本机已有的数据库和 Redis 冲突；可以在 `.env` 中覆盖这些配置。
 
-模拟采集任务会调用 `POST /api/v1/internal/crawler/products`，使用 `X-Crawler-Token` 鉴权；固定来源为 `mock-lenovo-official`，不会访问外部品牌网站。
+模拟采集任务通过 `POST /api/v1/internal/crawler/products` 调用，并使用 `X-Crawler-Token` 进行认证。默认数据源为 `mock-lenovo-official`，不会访问外部品牌网站。
 
-## 当前整合边界
+## 当前集成范围
 
-- API 和 Web 已接入统一 Compose，配置数据库后 API 使用 PostgreSQL Repository。
-- PostgreSQL 迁移位于 `infra/postgres/migrations`，API 启动时会自动执行迁移并使用真实 Repository。
-- Crawler Worker 已连接 Redis 并能消费 Celery 队列；首轮使用 `mock-lenovo-official` 固定样本写入 API。
-- 首次整合禁止访问真实品牌网站，使用固定样本完成端到端测试。
+- API 和 Web 已接入同一个 Docker Compose 环境。
+- PostgreSQL 迁移文件位于 `infra/postgres/migrations`，API 启动时会自动执行迁移并使用真实的 PostgreSQL Repository。
+- Crawler Worker 已连接 Redis 并能够消费 Celery 队列；首轮流程使用固定的 `mock-lenovo-official` 样本写入 API。
+- 集成测试默认禁止访问真实品牌网站，使用固定样本完成端到端验证。
 
-停止预览：
+停止预览环境：
 
 ```powershell
 docker compose --env-file .env down
@@ -37,26 +37,26 @@ docker compose --env-file .env down
 
 ## 验证命令
 
-首次准备 Python 3.14 环境：
+首次使用时准备 Python 3.14 环境：
 
 ```powershell
 .\scripts\setup-python.ps1
 ```
 
-运行本阶段全部无需服务的验证：
+运行全部验证：
 
 ```powershell
 .\scripts\test-all.ps1
 ```
 
-也可以分开运行：
+也可以分别运行：
 
 ```powershell
 .\scripts\test-web.ps1
 .\scripts\test-python.ps1
 ```
 
-Python 验证使用工作区 `.venv`，包含 Crawler 和 API 的开发依赖；单元/适配器契约测试不启动 Docker，也不访问外部网络。
+Python 验证使用 `.venv` 工作区，其中包含 Crawler 和 API 的开发依赖。单元测试和适配器契约测试不启动 Docker，也不访问外部网络。
 
 ## Redis / Celery 本地启动
 
@@ -67,68 +67,15 @@ docker compose --env-file infra/redis/.env -f infra/redis/compose.yaml up -d
 .\.venv\Scripts\celery.exe -A crawler.workers.celery_app:celery_app beat -l INFO
 ```
 
-Core Redis 的 Broker/协调状态使用 `noeviction`，Cache Redis 使用 `allkeys-lru`。Worker 任务处理器和 PostgreSQL 认领/对账适配器必须在服务进程启动时完成注入；未注入时任务会显式失败。
+Core Redis 的 Broker 和协调状态使用 `noeviction`，Cache Redis 使用 `allkeys-lru`。Worker 任务处理器以及 PostgreSQL 认证和对账适配器必须在服务进程启动时完成注册；未注册时任务会显式失败。
 
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+## 真实数据源边界探测
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+Crawler 提供了一个安全且有边界的探测命令，用于检查五个官方数据源和京东公开目录。命令会检查 `robots.txt`、执行数据源白名单限制，每个数据源最多发现 10 个商品并访问 3 个详情页，同时将观测结果写入 JSONL。无效观测会进入待审核队列，不会直接发布到网站。
 
-## 1. Think Before Coding
-
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
-
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
-
-## 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
+```powershell
+$env:PYTHONPATH = (Get-Location).Path
+python -m crawler.cli probe --source all --max-products 10 --max-details 3 --output artifacts\probe.jsonl
 ```
 
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+不要绕过 robots.txt、登录、验证码、403 响应或反爬控制。如果数据源阻止探测，命令会将其标记为 `blocked` 并记录原因。

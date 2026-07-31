@@ -12,10 +12,10 @@ class CatalogService:
         self.repository = repository
 
     async def list_laptops(
-        self, *, page: int, page_size: int, q: str | None, sort: str
+        self, *, page: int, page_size: int, q: str | None, brand: str | None, category: str | None, sort: str
     ) -> ListResponse[LaptopSummary]:
         items, total = await self.repository.list_laptops(
-            page=page, page_size=page_size, q=q, sort=sort
+            page=page, page_size=page_size, q=q, brand=brand, category=category, sort=sort
         )
         return ListResponse(
             items=list(items),

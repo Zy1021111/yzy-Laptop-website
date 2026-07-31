@@ -20,6 +20,15 @@ def test_laptop_list_returns_paginated_contract():
     assert body["items"][0]["slug"] == "demo-laptop"
 
 
+def test_laptop_list_accepts_search_sort_and_filters():
+    response = client.get(
+        "/api/v1/laptops?q=demo&sort=price_asc&brand=lenovo&category=%E8%BD%BB%E8%96%84%E6%9C%AC"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["slug"] == "demo-laptop"
+
+
 def test_laptop_detail_returns_product_contract():
     response = client.get("/api/v1/laptops/demo-laptop")
 
